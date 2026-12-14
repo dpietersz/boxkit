@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.4](https://github.com/dpietersz/boxkit/compare/v2.4.3...v2.4.4) (2026-12-14)
+
+
+### Miscellaneous
+
+* weekly package update ([b5f8919](https://github.com/dpietersz/boxkit/commit/b5f891905348f16185be7753fa4072c15fa21c26))
+
 ## [2.4.3](https://github.com/dpietersz/boxkit/compare/v2.4.2...v2.4.3) (2026-12-06)
 
 
