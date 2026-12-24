@@ -6,7 +6,8 @@ set -e
 # udx-toolbox — unified Arch daily-driver toolbox
 #
 # Installs:
-#   Electron apps   — Azure Storage Explorer, Obsidian, Legcord, Polypane, Bruno.
+#   Electron apps   — Azure Storage Explorer, TickTick, Obsidian, Legcord,
+#                     Polypane, Bruno.
 #                     (LocalSend moved to ubuntu-gui-toolbox — glibc floor.)
 #                     (Anytype + Ferdium removed 2026-07-13 — unused.)
 #   Native apps     — LibreOffice (fresh + nl pack + hunspell en_us/nl),
@@ -224,6 +225,97 @@ Terminal=false
 Categories=Development;Network;
 SEDESKTOP
 
+# ─── TickTick (upstream .deb — deliberately NOT the AUR) ────────────────────
+# Installed directly from TickTick's official amd64 .deb redirect rather than
+# the AUR `ticktick` package so weekly rebuilds always ship the true latest
+# upstream release with zero AUR maintainer lag. The AUR PKGBUILD does the same
+# unpack of upstream's .deb into /opt/TickTick + /usr/share and installs a
+# wrapper at /usr/bin/ticktick.
+pacman -S --noconfirm --needed \
+  gtk3 libnotify nss libxss libxtst xdg-utils \
+  at-spi2-core util-linux-libs libappindicator libsecret
+
+TT_URL=$(curl -fsSI -o /dev/null -w '%{url_effective}' -L \
+  'https://www.ticktick.com/static/getApp/download?type=linux_deb_x64')
+case "$TT_URL" in
+  https://*.deb) ;;
+  *)
+    echo "ERROR: could not resolve a TickTick .deb download URL (got '$TT_URL')"
+    exit 1
+    ;;
+esac
+echo "INFO: installing TickTick from $TT_URL"
+
+TT_TMP=$(mktemp -d /tmp/ticktick.XXXXXX)
+tt_ok=no
+for i in 1 2 3; do
+  if curl -fsSL -o "$TT_TMP/ticktick.deb" "$TT_URL"; then
+    tt_ok=yes
+    break
+  fi
+  echo "TickTick download attempt $i failed, retrying..."
+  sleep 3
+done
+if [ "$tt_ok" != yes ]; then
+  rm -rf "$TT_TMP"
+  echo "ERROR: failed to download TickTick after 3 attempts"
+  exit 1
+fi
+
+(cd "$TT_TMP" && ar x ticktick.deb)
+tt_data_tar=""
+for candidate in "$TT_TMP"/data.tar.*; do
+  if [ -f "$candidate" ]; then
+    tt_data_tar="$candidate"
+    break
+  fi
+done
+if [ -z "$tt_data_tar" ]; then
+  rm -rf "$TT_TMP"
+  echo "ERROR: TickTick .deb did not contain a data.tar.* archive"
+  exit 1
+fi
+
+rm -rf /opt/TickTick
+tar --no-same-owner --no-overwrite-dir -xf "$tt_data_tar" -C /
+rm -rf "$TT_TMP"
+
+for tt_path in \
+  /opt/TickTick/ticktick \
+  /opt/TickTick/chrome-sandbox \
+  /usr/share/applications/ticktick.desktop \
+  /usr/share/icons/hicolor/256x256/apps/ticktick.png; do
+  if [ ! -e "$tt_path" ]; then
+    echo "ASSERT FAIL: $tt_path missing — upstream TickTick .deb layout changed"
+    exit 1
+  fi
+done
+
+# SUID chrome-sandbox required by bundled Electron runtime.
+chmod 4755 /opt/TickTick/chrome-sandbox
+
+cat > /usr/bin/ticktick <<'TTWRAPPER'
+#!/bin/sh
+exec /opt/TickTick/ticktick "$@"
+TTWRAPPER
+chmod 0755 /usr/bin/ticktick
+
+# Normalize primary Exec= to the /usr/bin/ticktick wrapper while keeping %U
+# so apply_wayland_flags inserts Wayland/Ozone flags right before %U.
+sed -i '0,/^Exec=/ s|^Exec=.*|Exec=/usr/bin/ticktick %U|' /usr/share/applications/ticktick.desktop
+if ! grep -q '^Exec=/usr/bin/ticktick %U$' /usr/share/applications/ticktick.desktop; then
+  echo "ASSERT FAIL: failed to normalize Exec= in /usr/share/applications/ticktick.desktop"
+  grep '^Exec=' /usr/share/applications/ticktick.desktop || true
+  exit 1
+fi
+
+if ldd /opt/TickTick/ticktick 2>/dev/null | grep -q "not found"; then
+  echo "ASSERT FAIL: /opt/TickTick/ticktick has unresolved shared libraries:"
+  ldd /opt/TickTick/ticktick | grep "not found"
+  exit 1
+fi
+echo "INFO: /opt/TickTick/ticktick links cleanly"
+
 # ─── libreoffice host-export workaround ─────────────────────────────────────
 # Same case-sensitive-grep trap as storageexplorer. LibreOffice's .desktop
 # files have:
@@ -409,10 +501,11 @@ apply_host_env_vars() {
 # LocalSend is Flutter/GTK, not Chromium, so the Ozone flags below were never
 # valid for it. It now ships from ubuntu-gui-toolbox instead — see above.
 # anytype-bin and ferdium-bin removed 2026-07-13 (unused; ferdium also broke CI).
-# storageexplorer is NOT listed here: it is installed from the upstream tarball
-# above, so `pacman -Ql storageexplorer` finds nothing and discover_and_register
-# would hard-fail. It is registered explicitly further down, the same way
-# darktable is — but WITH Wayland flags, because it IS an Electron app.
+# storageexplorer and ticktick are NOT listed here: both are installed from
+# upstream archives above, so `pacman -Ql` finds nothing and
+# discover_and_register would hard-fail. Both are registered explicitly
+# further down, the same way darktable is — WITH Wayland flags, because both
+# are Electron apps.
 ELECTRON_PACKAGES="obsidian legcord-bin polypane bruno-bin"
 NATIVE_PACKAGES="libreoffice-fresh"
 
@@ -472,6 +565,18 @@ fi
 apply_wayland_flags /usr/share/applications/storageexplorer.desktop
 apply_host_env_vars /usr/share/applications/storageexplorer.desktop
 echo storageexplorer >> "$EXPORT_LIST_TMP"
+
+# ─── ticktick export-list registration (installed outside pacman) ───────────
+# Same explicit-registration pattern as storageexplorer above: installed from
+# the official upstream .deb rather than pacman/AUR. Electron app → Wayland +
+# host env vars apply.
+if [ ! -f /usr/share/applications/ticktick.desktop ]; then
+  echo "ERROR: ticktick.desktop not found — .deb install did not complete"
+  exit 1
+fi
+apply_wayland_flags /usr/share/applications/ticktick.desktop
+apply_host_env_vars /usr/share/applications/ticktick.desktop
+echo ticktick >> "$EXPORT_LIST_TMP"
 
 # ─── darktable export-list registration (reverse-DNS .desktop trap) ─────────
 # darktable ships /usr/share/applications/org.darktable.darktable.desktop with
