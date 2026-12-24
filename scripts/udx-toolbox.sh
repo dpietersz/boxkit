@@ -309,9 +309,14 @@ if ! grep -q '^Exec=/usr/bin/ticktick %U$' /usr/share/applications/ticktick.desk
   exit 1
 fi
 
-if ldd /opt/TickTick/ticktick 2>/dev/null | grep -q "not found"; then
+if ! tt_ldd=$(ldd /opt/TickTick/ticktick 2>&1); then
+  echo "ASSERT FAIL: ldd /opt/TickTick/ticktick failed:"
+  printf '%s\n' "$tt_ldd"
+  exit 1
+fi
+if printf '%s\n' "$tt_ldd" | grep -q "not found"; then
   echo "ASSERT FAIL: /opt/TickTick/ticktick has unresolved shared libraries:"
-  ldd /opt/TickTick/ticktick | grep "not found"
+  printf '%s\n' "$tt_ldd" | grep "not found"
   exit 1
 fi
 echo "INFO: /opt/TickTick/ticktick links cleanly"

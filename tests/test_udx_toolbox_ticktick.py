@@ -52,6 +52,9 @@ class TickTickScriptContractTests(unittest.TestCase):
     self.assertIn("chmod 4755 /opt/TickTick/chrome-sandbox", self.script_text)
     self.assertIn("/usr/bin/ticktick", self.script_text)
     self.assertIn("ldd /opt/TickTick/ticktick", self.script_text)
+    # ldd exit status must be checked explicitly, not masked by a pipe into grep.
+    self.assertRegex(self.script_text, r"if ! \w+=\$\(ldd /opt/TickTick/ticktick")
+    self.assertNotRegex(self.script_text, r"ldd /opt/TickTick/ticktick[^|\n]*\|")
 
   def test_registers_ticktick_for_wayland_host_env_and_export(self):
     self.assertIn(
