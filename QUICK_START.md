@@ -4,7 +4,7 @@ This repo defines four container images for use with `distrobox` on Bluefin + ni
 
 | Image | Base | Purpose |
 |-------|------|---------|
-| `udx-toolbox` | Arch (toolbx) | Daily-driver GUI apps: Storage Explorer, Obsidian, Legcord, Polypane, Bruno, LibreOffice, darktable |
+| `udx-toolbox` | Arch (toolbx) | Daily-driver GUI apps: Storage Explorer, TickTick, Obsidian, Legcord, Polypane, Bruno, LibreOffice, darktable |
 | `ubuntu-gui-toolbox` | Ubuntu 24.04 (pinned) | LocalSend (pinned 1.18.2). Was split out because its binary was believed to need an older glibc than rolling Arch provides; that no longer reproduced on 2026-09-07 — see CLAUDE.md |
 | `playwright-toolbox` | Ubuntu (toolbx) | Playwright E2E testing with Chromium / Firefox / WebKit |
 | `insta360-toolbox` | Ubuntu 24.04 / Wine 11 (amd64) | Runtime for a user-supplied, checksum-verified Insta360 Studio 6.0.5 installer; no proprietary binaries in the image |
