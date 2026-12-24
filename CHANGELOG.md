@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.5.0](https://github.com/dpietersz/boxkit/compare/v2.4.5...v2.5.0) (2026-12-24)
+
+
+### Features
+
+* **udx-toolbox:** install latest TickTick from upstream deb ([55e0b6f](https://github.com/dpietersz/boxkit/commit/55e0b6f4f9c277e0b363a1415b4c21e9936954e4))
+
+
+### Bug Fixes
+
+* **udx-toolbox:** check ldd exit status before inspecting TickTick output ([c90d6db](https://github.com/dpietersz/boxkit/commit/c90d6dbb6e10637a50289da82eed95ce939fbf53))
+
+
+### Documentation
+
+* **udx-toolbox:** add TickTick design spec and implementation plan ([467d482](https://github.com/dpietersz/boxkit/commit/467d4823fba78d57602f55d120a5b6110bafcdd7))
+* **udx-toolbox:** list TickTick in ContainerFile label and docs ([60a1855](https://github.com/dpietersz/boxkit/commit/60a1855b4b25690690c050ee64e61e626176f715))
+
 ## [2.4.5](https://github.com/dpietersz/boxkit/compare/v2.4.4...v2.4.5) (2026-12-20)
 
 
