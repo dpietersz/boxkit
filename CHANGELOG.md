@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.1](https://github.com/dpietersz/boxkit/compare/v2.5.0...v2.5.1) (2026-12-27)
+
+
+### Miscellaneous
+
+* weekly package update ([0a00d7f](https://github.com/dpietersz/boxkit/commit/0a00d7f3742d1d6773c2f19ec2e0de37c2863539))
+
 ## [2.5.0](https://github.com/dpietersz/boxkit/compare/v2.4.5...v2.5.0) (2026-12-24)
 
 
